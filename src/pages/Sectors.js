@@ -49,20 +49,23 @@ export default function Sectors() {
         </div>
       </div>
 
-      {view === 'heatmap' && heatmap.length > 0 && (
+      {view === 'heatmap' && (
         <div className="heatmap-container">
-          <div className="heatmap-grid">
-            {heatmap.map(s => (
-              <div key={s.sector} className="heatmap-cell" style={{ backgroundColor: getHeatColor(s.avgChange), cursor: 'pointer' }}
-                title={`${s.sector}: ${s.avgChange >= 0 ? '+' : ''}${s.avgChange.toFixed(2)}%`}
-                onClick={() => navigate(`/search?sector=${encodeURIComponent(s.sector)}`)}>
-                <span className="heatmap-name">{s.sector}</span>
-                <span className="heatmap-change">{s.avgChange >= 0 ? '+' : ''}{s.avgChange.toFixed(2)}%</span>
-                <span className="heatmap-count">{s.stockCount} stocks</span>
-              </div>
-            ))}
-          </div>
-          {heatmap.length === 0 && <div className="empty-state">No heatmap data available</div>}
+          {heatmap.length > 0 ? (
+            <div className="heatmap-grid">
+              {heatmap.map(s => (
+                <div key={s.sector} className="heatmap-cell" style={{ backgroundColor: getHeatColor(s.avgChange), cursor: 'pointer' }}
+                  title={`${s.sector}: ${s.avgChange >= 0 ? '+' : ''}${s.avgChange.toFixed(2)}%`}
+                  onClick={() => navigate(`/search?sector=${encodeURIComponent(s.sector)}`)}>
+                  <span className="heatmap-name">{s.sector}</span>
+                  <span className="heatmap-change">{s.avgChange >= 0 ? '+' : ''}{s.avgChange.toFixed(2)}%</span>
+                  <span className="heatmap-count">{s.stockCount} stocks</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">No heatmap data available</div>
+          )}
         </div>
       )}
 
@@ -79,7 +82,7 @@ export default function Sectors() {
                   <h3>{sector.sector}</h3>
                   <span className={`sector-change ${isPositive ? 'positive' : 'negative'}`}>
                     {isPositive ? <FiTrendingUp size={14} /> : <FiTrendingDown size={14} />}
-                    {isPositive ? '+' : ''}{sector.changePercent?.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 10 })}%
+                    {isPositive ? '+' : ''}{(sector.changePercent || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
                   </span>
                 </div>
 
