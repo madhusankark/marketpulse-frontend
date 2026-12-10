@@ -185,8 +185,8 @@ export default function StockDetail() {
       : (prevClose ? (change / prevClose) * 100 : 0);
     const volume = d.volume ?? 0;
     const turnover = d.turnover ?? 0;
-    const week52High = d.week52High ?? 0;
-    const week52Low = d.week52Low ?? 0;
+    const week52High = d.week52High ?? d.yearHigh ?? 0;
+    const week52Low = d.week52Low ?? d.yearLow ?? 0;
 
     // IMPORTANT: Do NOT fallback to intradayData for open/high/low here!
     // intradayData can contain synthetic/generated data when real APIs fail,
@@ -352,7 +352,7 @@ export default function StockDetail() {
               <div className="tv-chart-empty">Loading chart data...</div>
             </div>
           ) : (
-            <StockChart data={chartData} symbol={upperSymbol}
+            <StockChart data={chartData} symbol={upperSymbol} loading={chartLoading}
               change={q.change} changePercent={q.changePercent} height={450}
               chartType={chartType} indicators={showIndicators ? indicators : null}
               comparisons={compareList.map((sym, i) => ({ symbol: sym, data: compareData[sym] || [], color: compareColors[i] })).filter(c => c.data.length > 0)} />
@@ -420,14 +420,14 @@ export default function StockDetail() {
             <div className="info-card">
               <h4>52 Week Range</h4>
               <div className="range-bar">
-                <span>{formatVal(details.week52Low)}</span>
+                <span>{formatVal(details.week52Low ?? details.yearLow)}</span>
                 <div className="range-track">
                   <div className="range-fill" style={{
                     left: 0,
-                    width: `${details.week52Low && details.week52High && details.week52High !== details.week52Low ? ((q.lastPrice - details.week52Low) / (details.week52High - details.week52Low)) * 100 : 0}%`
+                    width: `${(details.week52Low ?? details.yearLow) && (details.week52High ?? details.yearHigh) && (details.week52High ?? details.yearHigh) !== (details.week52Low ?? details.yearLow) ? ((q.lastPrice - (details.week52Low ?? details.yearLow)) / ((details.week52High ?? details.yearHigh) - (details.week52Low ?? details.yearLow))) * 100 : 0}%`
                   }} />
                 </div>
-                <span>{formatVal(details.week52High)}</span>
+                <span>{formatVal(details.week52High ?? details.yearHigh)}</span>
               </div>
             </div>
           </div>

@@ -8,15 +8,24 @@ Chart.register(BarController, LineController, CandlestickController, LinearScale
 
 function prepareData(data) {
   if (!Array.isArray(data) || data.length === 0) return null;
-  const sorted = [...data].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  const valid = data.filter(d =>
+    d &&
+    d.timestamp &&
+    Number.isFinite(Number(d.open)) && Number(d.open) > 0 &&
+    Number.isFinite(Number(d.high)) && Number(d.high) > 0 &&
+    Number.isFinite(Number(d.low)) && Number(d.low) > 0 &&
+    Number.isFinite(Number(d.close)) && Number(d.close) > 0
+  );
+  if (valid.length === 0) return null;
+  const sorted = [...valid].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   const first = new Date(sorted[0].timestamp);
   const last = new Date(sorted[sorted.length - 1].timestamp);
   const isIntraday = Math.abs(last - first) < 86400000;
-  const ohlc = sorted.map((d, i) => {
+  const ohlc = sorted.map((d) => {
     const t = new Date(d.timestamp);
-    return { x: t.getTime(), o: d.open, h: d.high, l: d.low, c: d.close, v: d.volume || 0, date: t };
+    return { x: t.getTime(), o: Number(d.open), h: Number(d.high), l: Number(d.low), c: Number(d.close), v: Number(d.volume) || 0, date: t };
   });
-  const volumes = sorted.map((d, i) => ({ x: ohlc[i].x, y: d.volume || 0 }));
+  const volumes = sorted.map((d, i) => ({ x: ohlc[i].x, y: Number(d.volume) || 0 }));
   const rawMax = Math.max(...volumes.map(v => v.y));
   const hasVolume = rawMax > 0 && !isIntraday;
   return { sorted, ohlc, volumes, isIntraday, hasVolume, rawMax };
@@ -31,7 +40,7 @@ const COLORS = {
   rsi: '#f97316', macd: '#a855f7', signal: '#22c55e'
 };
 
-export default function StockChart({ data, symbol = '', change, changePercent, height = 450, chartType = 'candlestick', indicators = null, comparisons = [] }) {
+export default function StockChart({ data, symbol = '', change, changePercent, height = 450, chartType = 'candlestick', indicators = null, comparisons = [], loading = false }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
 
@@ -161,7 +170,7 @@ export default function StockChart({ data, symbol = '', change, changePercent, h
                 }
                 if (ctx.raw && ctx.raw.o !== undefined && chartType === 'candlestick') {
                   const r = ctx.raw; const o = r.o, h = r.h, l = r.l, c = r.c, v = r.v;
-                  const fmt = (v) => v?.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 10 }) || '0';
+                  const fmt = (val) => val?.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) || '0';
                   const volFmt = v >= 10000000 ? `${(v / 10000000).toFixed(2)}Cr` : v >= 100000 ? `${(v / 100000).toFixed(2)}L` : v.toLocaleString('en-IN');
                   const ch = change !== undefined ? change : (c - firstClose);
                   const p = changePercent !== undefined ? changePercent : (firstClose ? (ch / firstClose) * 100 : 0);
@@ -222,8 +231,13 @@ export default function StockChart({ data, symbol = '', change, changePercent, h
     };
   }, [data, symbol, change, changePercent, chartType, indicators, comparisons]);
 
-  if (!Array.isArray(data) || data.length === 0) {
-    return <div className="tv-chart-container" style={{ height }}><div className="tv-chart-empty">Loading chart data...</div></div>;
+  const prep = prepareData(data);
+  if (!prep) {
+    return (
+      <div className="tv-chart-container" style={{ height }}>
+        <div className="tv-chart-empty">{loading ? 'Loading chart data...' : 'No chart data available for this period'}</div>
+      </div>
+    );
   }
 
   return <div className="tv-chart-container" style={{ height }}><canvas ref={canvasRef} /></div>;
